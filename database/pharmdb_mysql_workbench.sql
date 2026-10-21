@@ -201,6 +201,7 @@ CREATE TABLE prescription_item (
 -- 13. Sales Invoice Header
 CREATE TABLE sales_invoice (
     invoice_id          INT AUTO_INCREMENT PRIMARY KEY,
+    invoice_number      VARCHAR(50) NOT NULL UNIQUE,
     customer_id         INT, -- Nullable for Walk-in retail customers
     employee_id         INT NOT NULL,
     prescription_id     INT, -- Nullable (1:0..1 Relationship with Prescription)
@@ -771,7 +772,11 @@ CREATE PROCEDURE sp_create_sales_invoice(
     OUT o_invoice_id        INT
 )
 BEGIN
+    DECLARE v_inv_number VARCHAR(50);
+    SET v_inv_number = CONCAT('INV-', DATE_FORMAT(NOW(), '%Y%m%d'), '-', FLOOR(1000 + (RAND() * 9000)));
+
     INSERT INTO sales_invoice (
+        invoice_number,
         customer_id,
         employee_id,
         prescription_id,
@@ -782,6 +787,7 @@ BEGIN
         grand_total,
         payment_status
     ) VALUES (
+        v_inv_number,
         p_customer_id,
         p_employee_id,
         p_prescription_id,
@@ -1128,8 +1134,8 @@ INSERT INTO prescription_item (pres_item_id, prescription_id, medicine_id, dosag
 DROP TRIGGER IF EXISTS trg_sales_item_stock_deduct;
 
 -- Invoice 1: Customer 1 (Rx 1)
-INSERT INTO sales_invoice (invoice_id, customer_id, employee_id, prescription_id, invoice_date, subtotal, discount_amount, tax_amount, grand_total, payment_status) VALUES 
-(1, 1, 3, 1, DATE_SUB(NOW(), INTERVAL 2 DAY), 608.00, 25.00, 72.96, 655.96, 'Paid');
+INSERT INTO sales_invoice (invoice_id, invoice_number, customer_id, employee_id, prescription_id, invoice_date, subtotal, discount_amount, tax_amount, grand_total, payment_status) VALUES 
+(1, 'INV-2026-0891', 1, 3, 1, DATE_SUB(NOW(), INTERVAL 2 DAY), 608.00, 25.00, 72.96, 655.96, 'Paid');
 
 INSERT INTO sales_item (sales_item_id, invoice_id, medicine_id, batch_id, quantity, unit_price, line_total) VALUES 
 (1, 1, 1, 2, 2, 220.00, 440.00),
@@ -1143,8 +1149,8 @@ INSERT INTO stock_ledger (ledger_id, medicine_id, batch_id, transaction_date, tr
 (5, 3, 6, DATE_SUB(NOW(), INTERVAL 2 DAY), 'Sale', 1, 0, 1, 50);
 
 -- Invoice 2: Customer 2 (Rx 2)
-INSERT INTO sales_invoice (invoice_id, customer_id, employee_id, prescription_id, invoice_date, subtotal, discount_amount, tax_amount, grand_total, payment_status) VALUES 
-(2, 2, 1, 2, DATE_SUB(NOW(), INTERVAL 2 DAY), 208.00, 10.00, 24.96, 222.96, 'Paid');
+INSERT INTO sales_invoice (invoice_id, invoice_number, customer_id, employee_id, prescription_id, invoice_date, subtotal, discount_amount, tax_amount, grand_total, payment_status) VALUES 
+(2, 'INV-2026-0890', 2, 1, 2, DATE_SUB(NOW(), INTERVAL 2 DAY), 208.00, 10.00, 24.96, 222.96, 'Paid');
 
 INSERT INTO sales_item (sales_item_id, invoice_id, medicine_id, batch_id, quantity, unit_price, line_total) VALUES 
 (3, 2, 4, 8, 1, 140.00, 140.00),
@@ -1158,8 +1164,8 @@ INSERT INTO stock_ledger (ledger_id, medicine_id, batch_id, transaction_date, tr
 (7, 2, 3, DATE_SUB(NOW(), INTERVAL 2 DAY), 'Sale', 2, 0, 2, 120);
 
 -- Invoice 3: Walk-in Retail Customer (No customer account, no prescription)
-INSERT INTO sales_invoice (invoice_id, customer_id, employee_id, prescription_id, invoice_date, subtotal, discount_amount, tax_amount, grand_total, payment_status) VALUES 
-(3, NULL, 2, NULL, DATE_SUB(NOW(), INTERVAL 1 DAY), 198.00, 0.00, 23.76, 221.76, 'Paid');
+INSERT INTO sales_invoice (invoice_id, invoice_number, customer_id, employee_id, prescription_id, invoice_date, subtotal, discount_amount, tax_amount, grand_total, payment_status) VALUES 
+(3, 'INV-2026-0889', NULL, 2, NULL, DATE_SUB(NOW(), INTERVAL 1 DAY), 198.00, 0.00, 23.76, 221.76, 'Paid');
 
 INSERT INTO sales_item (sales_item_id, invoice_id, medicine_id, batch_id, quantity, unit_price, line_total) VALUES 
 (5, 3, 8, 14, 1, 198.00, 198.00);
