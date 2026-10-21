@@ -82,6 +82,15 @@ Tabbed CRUD interface for:
 
 ---
 
+## 🗄️ Database Architecture (MySQL Workbench)
+
+The complete enterprise relational schema, procedural stored programs, automated triggers, analytical views, and seed data are available in the [`database/`](file:///Users/pranavpatel/Documents/PharmDB/database) directory:
+
+* ⚡ **For MySQL Workbench:** Open and execute [`pharmdb_mysql_workbench.sql`](file:///Users/pranavpatel/Documents/PharmDB/database/pharmdb_mysql_workbench.sql) (One-click creation of 15 tables, 7 views, 8 triggers, stored procedures, functions, and comprehensive seed data).
+* See the [Database Documentation](file:///Users/pranavpatel/Documents/PharmDB/database/README.md) for full ER diagrams, data dictionary, triggers, procedures, and sample queries.
+
+---
+
 ## 🚀 Getting Started
 
 ### Prerequisites
