@@ -27,7 +27,7 @@ import dashboardRouter from './routes/dashboard.js';
 import reportsRouter from './routes/reports.js';
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = parseInt(process.env.PORT || '5001', 10);
 
 // Middleware
 app.use(cors({
@@ -80,7 +80,7 @@ app.use((err, req, res, next) => {
 });
 
 // Start Server
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   console.log(`\n======================================================`);
   console.log(`🚀 PharmDB API Server running on http://localhost:${PORT}`);
   console.log(`📡 Health Check: http://localhost:${PORT}/api/health`);
@@ -88,4 +88,13 @@ app.listen(PORT, async () => {
   
   // Verify MySQL Connectivity
   await testConnection();
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n❌ Port ${PORT} is already in use (on macOS, AirPlay Receiver frequently occupies port 5000).`);
+    console.error(`👉 Change PORT in server/.env (e.g. PORT=5001 or 5002).\n`);
+  } else {
+    console.error('Server startup error:', err);
+  }
 });
