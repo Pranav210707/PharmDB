@@ -4,7 +4,7 @@ Node.js + Express.js backend REST API server connecting **PharmDB** to **MySQL 8
 
 ---
 
-## 🏗️ Architecture & Features
+## 🏗️ Features & Architecture 
 
 * **Framework:** Node.js (ES Modules) & Express.js
 * **Database Driver:** `mysql2/promise` with Connection Pooling (ACID transaction-safe)
