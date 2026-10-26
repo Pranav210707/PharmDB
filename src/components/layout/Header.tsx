@@ -11,7 +11,11 @@ import {
   CheckCircle,
   ExternalLink,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  Store,
+  MapPin,
+  Phone,
+  Database
 } from 'lucide-react';
 import { usePharmacy } from '../../context/PharmacyContext';
 import { formatCurrency, isExpiringSoon } from '../../utils/formatters';
@@ -26,17 +30,18 @@ export const Header: React.FC = () => {
     setInventoryTab, 
     employees, 
     addToCart,
-    isApiConnected
+    isApiConnected,
+    storeInfo
   } = usePharmacy();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isStoreOpen, setIsStoreOpen] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
-  const profileRef = useRef<HTMLDivElement>(null);
+  const storeRef = useRef<HTMLDivElement>(null);
 
   // Close popovers on click outside
   useEffect(() => {
@@ -47,8 +52,8 @@ export const Header: React.FC = () => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setIsNotifOpen(false);
       }
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-        setIsProfileOpen(false);
+      if (storeRef.current && !storeRef.current.contains(e.target as Node)) {
+        setIsStoreOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -286,55 +291,81 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* User Profile Dropdown */}
-        <div className="relative" ref={profileRef}>
+        {/* Store Name & Details Dropdown (Replaces old user profile bar) */}
+        <div className="relative" ref={storeRef}>
           <button
-            onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className="flex items-center gap-2 p-1.5 pl-2 pr-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
+            onClick={() => setIsStoreOpen(!isStoreOpen)}
+            className="flex items-center gap-2.5 p-1.5 pl-2.5 pr-3 rounded-xl border border-slate-200/90 hover:border-primary-400 hover:bg-slate-50 transition-all bg-white shadow-xs group"
+            title="View Store Details"
           >
-            <div className="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs">
-              VJ
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary-600 to-sky-500 text-white flex items-center justify-center font-bold text-xs shadow-xs group-hover:scale-105 transition-transform">
+              <Store className="w-4 h-4" />
             </div>
             <div className="hidden md:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-900 leading-tight">Vikram Joshi</span>
-              <span className="text-[10px] text-slate-400 font-medium">Store Manager</span>
+              <span className="text-xs font-extrabold text-slate-900 leading-tight max-w-[200px] truncate">
+                {storeInfo.name}
+              </span>
+              <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                {storeInfo.branch || 'Main Branch'}
+              </span>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-colors" />
           </button>
 
-          {isProfileOpen && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
-              <div className="px-4 py-2 border-b border-slate-100">
-                <p className="text-xs font-bold text-slate-900">Vikram Joshi</p>
-                <p className="text-[11px] text-slate-500">vikram.mgr@pharmdb.io</p>
-                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Licensed Pharmacist
+          {isStoreOpen && (
+            <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70">
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="p-1.5 rounded-lg bg-primary-100 text-primary-700">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 leading-tight truncate">{storeInfo.name}</p>
+                    <span className="text-[10px] text-emerald-600 font-semibold">Authorized Retail Pharmacy</span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed mt-2 flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                  <span>{storeInfo.address}</span>
+                </p>
+              </div>
+
+              <div className="px-4 py-2.5 space-y-2 text-xs">
+                <div className="flex justify-between items-center text-slate-600">
+                  <span className="text-[11px] text-slate-400">GSTIN:</span>
+                  <span className="font-mono font-semibold text-[11px] text-slate-800">{storeInfo.gstin}</span>
+                </div>
+                <div className="flex justify-between items-center text-slate-600">
+                  <span className="text-[11px] text-slate-400">Drug License:</span>
+                  <span className="font-mono font-semibold text-[11px] text-slate-800">{storeInfo.dlNo}</span>
+                </div>
+                <div className="flex justify-between items-center text-slate-600">
+                  <span className="text-[11px] text-slate-400">Helpline:</span>
+                  <span className="font-medium text-[11px] text-slate-800 flex items-center gap-1">
+                    <Phone className="w-3 h-3 text-slate-400" /> {storeInfo.phone}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-slate-600 pt-1.5 border-t border-slate-100">
+                  <span className="text-[11px] text-slate-400">POS Terminal:</span>
+                  <span className="font-semibold text-[11px] text-emerald-600 flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" /> Terminal #1 Active
+                  </span>
                 </div>
               </div>
 
-              <div className="py-1">
-                <div className="px-4 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Active Shift
-                </div>
-                <div className="px-4 py-1 text-xs text-slate-700 flex justify-between">
-                  <span>Terminal:</span>
-                  <span className="font-semibold">POS Counter #1</span>
-                </div>
-                <div className="px-4 py-1 text-xs text-slate-700 flex justify-between">
-                  <span>Register:</span>
-                  <span className="font-semibold text-emerald-600">Open (₹5,000)</span>
-                </div>
-              </div>
-
-              <div className="border-t border-slate-100 pt-1 mt-1">
+              <div className="border-t border-slate-100 pt-1.5 px-2">
                 <button
                   onClick={() => {
                     setActivePage('masters');
-                    setIsProfileOpen(false);
+                    setIsStoreOpen(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium flex items-center gap-2"
+                  className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium rounded-xl flex items-center justify-between transition-colors"
                 >
-                  <User className="w-3.5 h-3.5" /> Staff & Directory
+                  <span className="flex items-center gap-2">
+                    <Database className="w-3.5 h-3.5 text-primary-600" /> Manage Masters & Staff
+                  </span>
+                  <span className="text-[10px] text-slate-400">→</span>
                 </button>
               </div>
             </div>

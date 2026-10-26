@@ -5,6 +5,7 @@ import {
   Plus, 
   Trash2, 
   User, 
+  UserCheck,
   Stethoscope, 
   CreditCard, 
   Banknote, 
@@ -27,6 +28,9 @@ export const POSBilling: React.FC = () => {
     medicines, 
     customers, 
     doctors, 
+    employees,
+    selectedEmployee,
+    setSelectedEmployee,
     cart, 
     addToCart, 
     updateCartQty, 
@@ -116,7 +120,7 @@ export const POSBilling: React.FC = () => {
       alert('Please add at least one medicine to the bill!');
       return;
     }
-    completeSale(paymentMode);
+    completeSale(paymentMode, selectedEmployee);
   };
 
   return (
@@ -390,6 +394,40 @@ export const POSBilling: React.FC = () => {
                   <RotateCcw className="w-3.5 h-3.5" /> Clear
                 </button>
               )}
+            </div>
+
+            {/* Billed By Employee (Staff selector) */}
+            <div className="space-y-1.5 p-3 bg-gradient-to-r from-sky-50/60 to-slate-50 rounded-2xl border border-sky-100/80 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-primary-600" />
+                  <span>Billed By (Employee) *</span>
+                </label>
+                {selectedEmployee && (
+                  <span className="text-[10px] font-bold text-primary-700 bg-primary-100/80 px-2 py-0.5 rounded-md">
+                    {selectedEmployee.role}
+                  </span>
+                )}
+              </div>
+
+              <select
+                value={selectedEmployee?.id || ''}
+                onChange={(e) => {
+                  const emp = employees.find(emp => emp.id === e.target.value);
+                  setSelectedEmployee(emp || null);
+                }}
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+              >
+                {employees.length === 0 ? (
+                  <option value="">No employees available</option>
+                ) : (
+                  employees.map(emp => (
+                    <option key={emp.id} value={emp.id}>
+                      👨‍⚕️ {emp.name} — {emp.role} {emp.phone ? `(${emp.phone})` : ''}
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
 
             {/* Customer Details: Search existing or Walk-in */}

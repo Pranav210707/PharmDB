@@ -75,6 +75,16 @@ export interface CartItem {
   maxStock: number;
 }
 
+export interface StoreInfo {
+  name: string;
+  branch: string;
+  address: string;
+  phone: string;
+  email: string;
+  gstin: string;
+  dlNo: string;
+}
+
 export interface SaleInvoice {
   id: string;
   invoiceNo: string;
@@ -94,6 +104,7 @@ export interface SaleInvoice {
   paymentMode: 'Cash' | 'UPI' | 'Card';
   paymentStatus: 'Paid' | 'Pending' | 'Refunded';
   cashierName: string;
+  employeeId?: string;
 }
 
 export interface StockLedgerEntry {

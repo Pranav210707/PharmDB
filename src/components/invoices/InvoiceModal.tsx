@@ -4,7 +4,7 @@ import { usePharmacy } from '../../context/PharmacyContext';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 export const InvoiceModal: React.FC = () => {
-  const { activeInvoiceModal, setActiveInvoiceModal } = usePharmacy();
+  const { activeInvoiceModal, setActiveInvoiceModal, storeInfo } = usePharmacy();
 
   if (!activeInvoiceModal) return null;
 
@@ -44,15 +44,15 @@ export const InvoiceModal: React.FC = () => {
           {/* Pharmacy Info */}
           <div className="text-center pb-4 border-b border-dashed border-slate-300">
             <h2 className="text-base font-extrabold tracking-wide text-slate-950 font-sans uppercase">
-              PharmDB Medico & General Store
+              {storeInfo.name}
             </h2>
             <p className="text-[11px] text-slate-600 font-sans mt-0.5">
-              Shop #12, Health Avenue, Medical Square, Bangalore - 560038
+              {storeInfo.address}
             </p>
             <div className="flex justify-center gap-4 text-[10px] text-slate-500 font-sans mt-1">
-              <span>GSTIN: <strong>29ABCDE1234F1Z5</strong></span>
-              <span>DL No: <strong>KA-BLR-2024-9812</strong></span>
-              <span>Phone: <strong>+91 98765 43210</strong></span>
+              <span>GSTIN: <strong>{storeInfo.gstin}</strong></span>
+              <span>DL No: <strong>{storeInfo.dlNo}</strong></span>
+              <span>Phone: <strong>{storeInfo.phone}</strong></span>
             </div>
           </div>
 

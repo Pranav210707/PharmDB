@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useMemo, useEffect } from '
 import { 
   Medicine, Batch, Customer, Doctor, Supplier, Employee, 
   SaleInvoice, PurchaseOrder, Prescription, StockLedgerEntry, 
-  NotificationItem, CartItem, PurchaseOrderItem 
+  NotificationItem, CartItem, PurchaseOrderItem, StoreInfo 
 } from '../types/pharmacy';
 import { 
   initialMedicines, initialCustomers, initialDoctors, 
@@ -53,6 +53,8 @@ interface PharmacyContextType {
   setSelectedCustomer: (cust: Customer | null) => void;
   selectedDoctor: Doctor | null;
   setSelectedDoctor: (doc: Doctor | null) => void;
+  selectedEmployee: Employee | null;
+  setSelectedEmployee: (emp: Employee | null) => void;
   prescriptionRefId: string;
   setPrescriptionRefId: (id: string) => void;
   discountAmount: number;
@@ -61,7 +63,11 @@ interface PharmacyContextType {
   updateCartQty: (batchId: string, quantity: number) => void;
   removeFromCart: (batchId: string) => void;
   clearCart: () => void;
-  completeSale: (paymentMode: 'Cash' | 'UPI' | 'Card') => SaleInvoice | null;
+  completeSale: (paymentMode: 'Cash' | 'UPI' | 'Card', employeeToUse?: Employee | null) => SaleInvoice | null;
+  
+  // Store Information
+  storeInfo: StoreInfo;
+  setStoreInfo: React.Dispatch<React.SetStateAction<StoreInfo>>;
   
   // Stock & Inventory Actions
   adjustStock: (medicineId: string, batchNo: string, delta: number, reason: string) => void;
@@ -115,9 +121,34 @@ interface PharmacyContextType {
 
 const PharmacyContext = createContext<PharmacyContextType | undefined>(undefined);
 
+export const defaultStoreInfo: StoreInfo = {
+  name: 'PharmDB Medico & General Store',
+  branch: 'Main Branch (Counter #1)',
+  address: 'Shop #12, Health Avenue, Medical Square, Bangalore - 560038',
+  phone: '+91 98765 43210',
+  email: 'contact@pharmdbmedico.com',
+  gstin: '29ABCDE1234F1Z5',
+  dlNo: 'KA-BLR-2024-9812'
+};
+
 export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activePage, setActivePage] = useState<NavigationPage>('dashboard');
   const [inventoryTab, setInventoryTab] = useState<'current' | 'low' | 'expiring'>('current');
+  
+  // Store info state (persisted in localStorage)
+  const [storeInfo, setStoreInfo] = useState<StoreInfo>(() => {
+    try {
+      const cached = localStorage.getItem('pharmdb_store_info');
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return defaultStoreInfo;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('pharmdb_store_info', JSON.stringify(storeInfo));
+    } catch {}
+  }, [storeInfo]);
   
   const [medicines, setMedicines] = useState<Medicine[]>(initialMedicines);
   const [customers, setCustomers] = useState<Customer[]>(() => {
@@ -207,6 +238,30 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
+  const [selectedEmployee, setSelectedEmployeeState] = useState<Employee | null>(null);
+
+  const setSelectedEmployee = (emp: Employee | null) => {
+    setSelectedEmployeeState(emp);
+    if (emp) {
+      try {
+        localStorage.setItem('pharmdb_selected_cashier_id', emp.id);
+      } catch {}
+    }
+  };
+
+  // Sync selected employee with loaded employees
+  useEffect(() => {
+    if (employees.length > 0 && !selectedEmployee) {
+      try {
+        const cachedId = localStorage.getItem('pharmdb_selected_cashier_id');
+        const match = cachedId ? employees.find(e => e.id === cachedId) : null;
+        setSelectedEmployeeState(match || employees[0]);
+      } catch {
+        setSelectedEmployeeState(employees[0]);
+      }
+    }
+  }, [employees, selectedEmployee]);
+
   const [prescriptionRefId, setPrescriptionRefId] = useState<string>('');
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   
@@ -281,7 +336,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // Complete Sale
-  const completeSale = (paymentMode: 'Cash' | 'UPI' | 'Card'): SaleInvoice | null => {
+  const completeSale = (paymentMode: 'Cash' | 'UPI' | 'Card', employeeToUse?: Employee | null): SaleInvoice | null => {
     if (cart.length === 0) return null;
 
     const subtotal = cart.reduce((sum, item) => sum + (item.mrp * item.quantity), 0);
@@ -292,6 +347,9 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const cgst = totalGst / 2;
     const sgst = totalGst / 2;
     const grandTotal = Math.max(0, subtotal + totalGst - discountAmount);
+
+    const activeCashier = employeeToUse || selectedEmployee || employees[0];
+    const cashierName = activeCashier?.name || 'Staff Member';
 
     const invoiceNumber = `INV-${Math.floor(1000 + Math.random() * 9000)}`;
     const newInvoice: SaleInvoice = {
@@ -312,7 +370,8 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       grandTotal,
       paymentMode,
       paymentStatus: 'Paid',
-      cashierName: employees[0]?.name || 'Vikram Joshi'
+      cashierName,
+      employeeId: activeCashier?.id
     };
 
     // Deduct stock and record in stock ledger
@@ -776,6 +835,8 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSelectedCustomer,
         selectedDoctor,
         setSelectedDoctor,
+        selectedEmployee,
+        setSelectedEmployee,
         prescriptionRefId,
         setPrescriptionRefId,
         discountAmount,
@@ -785,6 +846,8 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         removeFromCart,
         clearCart,
         completeSale,
+        storeInfo,
+        setStoreInfo,
         adjustStock,
         activeLedgerMedicineId,
         setActiveLedgerMedicineId,
