@@ -31,15 +31,34 @@ router.get('/:id', async (req, res, next) => {
 // POST create doctor
 router.post('/', async (req, res, next) => {
   try {
-    const { name, specialization, license_no, phone, clinic_address } = req.body;
+    const { name, specialization, phone } = req.body;
+    const license_no = req.body.license_no || req.body.regNo || null;
+    const clinic_address = req.body.clinic_address || req.body.clinicHospital || null;
+
     if (!name) {
       return res.status(400).json({ success: false, message: 'Doctor name is required' });
     }
     const result = await query(
       'INSERT INTO doctor (name, specialization, license_no, phone, clinic_address, is_active) VALUES (?, ?, ?, ?, ?, TRUE)',
-      [name, specialization, license_no, phone, clinic_address]
+      [name, specialization || 'General Physician', license_no, phone || '', clinic_address]
     );
-    res.status(201).json({ success: true, doctor_id: result.insertId, message: 'Doctor created' });
+
+    const newDoctor = {
+      doctor_id: result.insertId,
+      name,
+      specialization: specialization || 'General Physician',
+      license_no: license_no || '',
+      clinic_address: clinic_address || '',
+      phone: phone || '',
+      is_active: true
+    };
+
+    res.status(201).json({ 
+      success: true, 
+      doctor_id: result.insertId, 
+      data: newDoctor, 
+      message: 'Doctor created successfully' 
+    });
   } catch (err) {
     next(err);
   }
@@ -48,7 +67,10 @@ router.post('/', async (req, res, next) => {
 // PUT update doctor
 router.put('/:id', async (req, res, next) => {
   try {
-    const { name, specialization, license_no, phone, clinic_address, is_active } = req.body;
+    const { name, specialization, phone, is_active } = req.body;
+    const license_no = req.body.license_no || req.body.regNo;
+    const clinic_address = req.body.clinic_address || req.body.clinicHospital;
+
     await query(
       `UPDATE doctor SET 
         name = COALESCE(?, name),
@@ -60,7 +82,7 @@ router.put('/:id', async (req, res, next) => {
        WHERE doctor_id = ?`,
       [name, specialization, license_no, phone, clinic_address, is_active, req.params.id]
     );
-    res.json({ success: true, message: 'Doctor updated' });
+    res.json({ success: true, message: 'Doctor updated successfully' });
   } catch (err) {
     next(err);
   }
@@ -70,7 +92,7 @@ router.put('/:id', async (req, res, next) => {
 router.delete('/:id', async (req, res, next) => {
   try {
     await query('UPDATE doctor SET is_active = FALSE WHERE doctor_id = ?', [req.params.id]);
-    res.json({ success: true, message: 'Doctor deactivated' });
+    res.json({ success: true, message: 'Doctor deactivated successfully' });
   } catch (err) {
     next(err);
   }

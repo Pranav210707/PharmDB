@@ -22,17 +22,46 @@ router.get('/', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const { name, role = 'Pharmacist', phone, email, username, password } = req.body;
-    if (!name || !username) {
-      return res.status(400).json({ success: false, message: 'Name and username are required' });
+    if (!name) {
+      return res.status(400).json({ success: false, message: 'Employee name is required' });
     }
+    
+    // Generate username from name if not provided
+    let finalUsername = username || name.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 30);
+    
+    // Check if username already exists, if so append random digits
+    const existing = await query('SELECT employee_id FROM employee WHERE username = ?', [finalUsername]);
+    if (existing.length > 0) {
+      finalUsername = `${finalUsername}_${Math.floor(100 + Math.random() * 900)}`;
+    }
+
     const result = await query(
       `INSERT INTO employee 
         (name, role, phone, email, username, password_hash, is_active) 
        VALUES (?, ?, ?, ?, ?, ?, TRUE)`,
-      [name, role, phone, email, username, password || 'password123']
+      [name, role, phone || '', email || '', finalUsername, password || 'password123']
     );
-    res.status(201).json({ success: true, employee_id: result.insertId, message: 'Employee created' });
+
+    const newEmployee = {
+      employee_id: result.insertId,
+      name,
+      role,
+      phone: phone || '',
+      email: email || '',
+      username: finalUsername,
+      is_active: true
+    };
+
+    res.status(201).json({ 
+      success: true, 
+      employee_id: result.insertId, 
+      data: newEmployee, 
+      message: 'Employee created successfully' 
+    });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ success: false, message: 'Username already in use. Please provide a unique username.' });
+    }
     next(err);
   }
 });
@@ -51,7 +80,17 @@ router.put('/:id', async (req, res, next) => {
        WHERE employee_id = ?`,
       [name, role, phone, email, is_active, req.params.id]
     );
-    res.json({ success: true, message: 'Employee updated' });
+    res.json({ success: true, message: 'Employee updated successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE employee (soft delete)
+router.delete('/:id', async (req, res, next) => {
+  try {
+    await query('UPDATE employee SET is_active = FALSE WHERE employee_id = ?', [req.params.id]);
+    res.json({ success: true, message: 'Employee deactivated successfully' });
   } catch (err) {
     next(err);
   }

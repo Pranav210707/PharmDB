@@ -28,13 +28,15 @@ export const Masters: React.FC = () => {
   const { 
     medicines, addMedicine, updateMedicine, deleteMedicine,
     suppliers, addSupplier, updateSupplier,
-    customers, addCustomer, updateCustomer,
-    doctors, addDoctor, updateDoctor,
-    employees, addEmployee
+    customers, addCustomer, updateCustomer, deleteCustomer,
+    doctors, addDoctor, updateDoctor, deleteDoctor,
+    employees, addEmployee, deleteEmployee,
+    isApiConnected
   } = usePharmacy();
 
   const [activeTab, setActiveTab] = useState<MasterTab>('medicines');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Modals state
   const [isAddMedOpen, setIsAddMedOpen] = useState(false);
@@ -145,72 +147,92 @@ export const Masters: React.FC = () => {
     });
   };
 
-  const handleCreateCustomer = (e: React.FormEvent) => {
+  const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCust.name || !newCust.phone) return;
-    const created: Customer = {
-      id: `CUST-${Math.floor(100 + Math.random() * 900)}`,
-      name: newCust.name,
-      phone: newCust.phone,
-      email: newCust.email,
-      address: newCust.address,
-      loyaltyPoints: newCust.loyaltyPoints || 0,
-      totalVisits: 1
-    };
-    addCustomer(created);
-    setIsAddCustOpen(false);
-    setNewCust({ name: '', phone: '', email: '', address: '', loyaltyPoints: 0 });
+    setIsSubmitting(true);
+    try {
+      await addCustomer({
+        name: newCust.name,
+        phone: newCust.phone,
+        email: newCust.email,
+        address: newCust.address,
+        loyaltyPoints: newCust.loyaltyPoints || 0,
+        totalVisits: 1
+      });
+      setIsAddCustOpen(false);
+      setNewCust({ name: '', phone: '', email: '', address: '', loyaltyPoints: 0 });
+    } catch (err: any) {
+      alert(`Error saving customer: ${err?.message || 'Please check input'}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleCreateDoctor = (e: React.FormEvent) => {
+  const handleCreateDoctor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDoc.name || !newDoc.specialization) return;
-    const created: Doctor = {
-      id: `DOC-${Math.floor(100 + Math.random() * 900)}`,
-      name: newDoc.name.startsWith('Dr.') ? newDoc.name : `Dr. ${newDoc.name}`,
-      specialization: newDoc.specialization,
-      regNo: newDoc.regNo || `MC-${Math.floor(10000 + Math.random() * 90000)}`,
-      clinicHospital: newDoc.clinicHospital || 'City Care Hospital',
-      phone: newDoc.phone || '9800000000'
-    };
-    addDoctor(created);
-    setIsAddDocOpen(false);
-    setNewDoc({ name: '', specialization: '', regNo: '', clinicHospital: '', phone: '' });
+    setIsSubmitting(true);
+    try {
+      await addDoctor({
+        name: newDoc.name.startsWith('Dr.') ? newDoc.name : `Dr. ${newDoc.name}`,
+        specialization: newDoc.specialization,
+        regNo: newDoc.regNo || `MC-${Math.floor(10000 + Math.random() * 90000)}`,
+        clinicHospital: newDoc.clinicHospital || 'City Care Hospital',
+        phone: newDoc.phone || '9800000000'
+      });
+      setIsAddDocOpen(false);
+      setNewDoc({ name: '', specialization: '', regNo: '', clinicHospital: '', phone: '' });
+    } catch (err: any) {
+      alert(`Error saving doctor: ${err?.message || 'Please check input'}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleCreateSupplier = (e: React.FormEvent) => {
+  const handleCreateSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSup.name) return;
-    const created: Supplier = {
-      id: `SUP-${Math.floor(100 + Math.random() * 900)}`,
-      name: newSup.name,
-      contactPerson: newSup.contactPerson || 'Sales Desk',
-      phone: newSup.phone || '9811223344',
-      email: newSup.email || 'orders@pharma.in',
-      gstin: newSup.gstin || '29AAAAA0000A1Z5',
-      address: newSup.address || 'Industrial Area',
-      outstandingBalance: 0
-    };
-    addSupplier(created);
-    setIsAddSupOpen(false);
-    setNewSup({ name: '', contactPerson: '', phone: '', email: '', gstin: '', address: '' });
+    setIsSubmitting(true);
+    try {
+      await addSupplier({
+        name: newSup.name,
+        contactPerson: newSup.contactPerson || 'Sales Desk',
+        phone: newSup.phone || '9811223344',
+        email: newSup.email || 'orders@pharma.in',
+        gstin: newSup.gstin || '29AAAAA0000A1Z5',
+        address: newSup.address || 'Industrial Area',
+        outstandingBalance: 0
+      });
+      setIsAddSupOpen(false);
+      setNewSup({ name: '', contactPerson: '', phone: '', email: '', gstin: '', address: '' });
+    } catch (err: any) {
+      alert(`Error saving supplier: ${err?.message || 'Please check input'}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleCreateEmployee = (e: React.FormEvent) => {
+  const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmp.name) return;
-    const created: Employee = {
-      id: `EMP-${Math.floor(100 + Math.random() * 900)}`,
-      name: newEmp.name,
-      role: newEmp.role,
-      phone: newEmp.phone || '9876543210',
-      email: newEmp.email || `${newEmp.name.toLowerCase().replace(/\s+/g, '.')}@pharmdb.io`,
-      username: newEmp.username || newEmp.name.toLowerCase().replace(/\s+/g, '_'),
-      active: true
-    };
-    addEmployee(created);
-    setIsAddEmpOpen(false);
-    setNewEmp({ name: '', role: 'Pharmacist', phone: '', email: '', username: '' });
+    setIsSubmitting(true);
+    try {
+      await addEmployee({
+        name: newEmp.name,
+        role: newEmp.role,
+        phone: newEmp.phone || '9876543210',
+        email: newEmp.email || `${newEmp.name.toLowerCase().replace(/\s+/g, '.')}@pharmdb.io`,
+        username: newEmp.username || newEmp.name.toLowerCase().replace(/\s+/g, '_'),
+        active: true
+      });
+      setIsAddEmpOpen(false);
+      setNewEmp({ name: '', role: 'Pharmacist', phone: '', email: '', username: '' });
+    } catch (err: any) {
+      alert(`Error saving employee: ${err?.message || 'Please check input'}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -438,6 +460,7 @@ export const Masters: React.FC = () => {
                   <th className="p-4">Address</th>
                   <th className="p-4 text-center">Loyalty Points</th>
                   <th className="p-4 text-center">Total Visits</th>
+                  <th className="p-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
@@ -454,6 +477,19 @@ export const Masters: React.FC = () => {
                         </span>
                       </td>
                       <td className="p-4 text-center font-bold text-slate-800">{cust.totalVisits} visits</td>
+                      <td className="p-4 text-center">
+                        <button
+                          onClick={() => {
+                            if (confirm(`Delete customer ${cust.name}?`)) {
+                              deleteCustomer(cust.id);
+                            }
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors"
+                          title="Delete customer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   ))}
               </tbody>
@@ -472,6 +508,7 @@ export const Masters: React.FC = () => {
                   <th className="p-4">Medical Reg No</th>
                   <th className="p-4">Hospital / Clinic</th>
                   <th className="p-4">Phone</th>
+                  <th className="p-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
@@ -488,6 +525,19 @@ export const Masters: React.FC = () => {
                       <td className="p-4 font-mono font-semibold text-slate-700">{doc.regNo}</td>
                       <td className="p-4 text-slate-700">{doc.clinicHospital}</td>
                       <td className="p-4 font-mono text-slate-600">{doc.phone}</td>
+                      <td className="p-4 text-center">
+                        <button
+                          onClick={() => {
+                            if (confirm(`Delete doctor ${doc.name}?`)) {
+                              deleteDoctor(doc.id);
+                            }
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors"
+                          title="Delete doctor"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   ))}
               </tbody>
@@ -506,6 +556,7 @@ export const Masters: React.FC = () => {
                   <th className="p-4">Phone & Email</th>
                   <th className="p-4">Login Username</th>
                   <th className="p-4 text-center">Status</th>
+                  <th className="p-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
@@ -528,6 +579,19 @@ export const Masters: React.FC = () => {
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                           <CheckCircle className="w-3 h-3" /> Active
                         </span>
+                      </td>
+                      <td className="p-4 text-center">
+                        <button
+                          onClick={() => {
+                            if (confirm(`Deactivate employee ${emp.name}?`)) {
+                              deleteEmployee(emp.id);
+                            }
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors"
+                          title="Deactivate employee"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -757,7 +821,9 @@ export const Masters: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsAddSupOpen(false)} className="px-4 py-2 border rounded-xl text-xs text-slate-600">Cancel</button>
-            <button type="submit" className="px-5 py-2 bg-primary-600 text-white rounded-xl text-xs font-semibold shadow-xs">Save Supplier</button>
+            <button type="submit" disabled={isSubmitting} className="px-5 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs">
+              {isSubmitting ? 'Saving...' : 'Save Supplier'}
+            </button>
           </div>
         </form>
       </Modal>
@@ -813,7 +879,9 @@ export const Masters: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsAddCustOpen(false)} className="px-4 py-2 border rounded-xl text-xs text-slate-600">Cancel</button>
-            <button type="submit" className="px-5 py-2 bg-primary-600 text-white rounded-xl text-xs font-semibold shadow-xs">Save Customer</button>
+            <button type="submit" disabled={isSubmitting} className="px-5 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs">
+              {isSubmitting ? 'Saving...' : 'Save Customer'}
+            </button>
           </div>
         </form>
       </Modal>
@@ -872,7 +940,9 @@ export const Masters: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsAddDocOpen(false)} className="px-4 py-2 border rounded-xl text-xs text-slate-600">Cancel</button>
-            <button type="submit" className="px-5 py-2 bg-primary-600 text-white rounded-xl text-xs font-semibold shadow-xs">Save Doctor</button>
+            <button type="submit" disabled={isSubmitting} className="px-5 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs">
+              {isSubmitting ? 'Saving...' : 'Save Doctor'}
+            </button>
           </div>
         </form>
       </Modal>
@@ -922,7 +992,9 @@ export const Masters: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsAddEmpOpen(false)} className="px-4 py-2 border rounded-xl text-xs text-slate-600">Cancel</button>
-            <button type="submit" className="px-5 py-2 bg-primary-600 text-white rounded-xl text-xs font-semibold shadow-xs">Save Employee</button>
+            <button type="submit" disabled={isSubmitting} className="px-5 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs">
+              {isSubmitting ? 'Saving...' : 'Save Employee'}
+            </button>
           </div>
         </form>
       </Modal>

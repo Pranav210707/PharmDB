@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { 
   Medicine, Batch, Customer, Doctor, Supplier, Employee, 
   SaleInvoice, PurchaseOrder, Prescription, StockLedgerEntry, 
@@ -11,6 +11,20 @@ import {
   initialNotifications 
 } from '../data/mockData';
 import { isExpiringSoon } from '../utils/formatters';
+import {
+  fetchCustomers,
+  createCustomerApi,
+  deleteCustomerApi,
+  fetchDoctors,
+  createDoctorApi,
+  deleteDoctorApi,
+  fetchEmployees,
+  createEmployeeApi,
+  deleteEmployeeApi,
+  fetchSuppliers,
+  createSupplierApi,
+  checkApiHealth
+} from '../services/api';
 
 export type NavigationPage = 'dashboard' | 'pos' | 'inventory' | 'purchases' | 'prescriptions' | 'masters' | 'reports';
 
@@ -31,6 +45,7 @@ interface PharmacyContextType {
   prescriptions: Prescription[];
   stockLedger: StockLedgerEntry[];
   notifications: NotificationItem[];
+  isApiConnected: boolean | null;
   
   // POS Cart
   cart: CartItem[];
@@ -64,13 +79,16 @@ interface PharmacyContextType {
   addMedicine: (medicine: Medicine) => void;
   updateMedicine: (id: string, medicine: Partial<Medicine>) => void;
   deleteMedicine: (id: string) => void;
-  addCustomer: (customer: Customer) => void;
+  addCustomer: (customer: Customer | Omit<Customer, 'id'>) => Promise<Customer>;
   updateCustomer: (id: string, customer: Partial<Customer>) => void;
-  addDoctor: (doctor: Doctor) => void;
+  deleteCustomer: (id: string) => Promise<void>;
+  addDoctor: (doctor: Doctor | Omit<Doctor, 'id'>) => Promise<Doctor>;
   updateDoctor: (id: string, doctor: Partial<Doctor>) => void;
-  addSupplier: (supplier: Supplier) => void;
+  deleteDoctor: (id: string) => Promise<void>;
+  addSupplier: (supplier: Supplier | Omit<Supplier, 'id'>) => Promise<Supplier>;
   updateSupplier: (id: string, supplier: Partial<Supplier>) => void;
-  addEmployee: (employee: Employee) => void;
+  addEmployee: (employee: Employee | Omit<Employee, 'id'>) => Promise<Employee>;
+  deleteEmployee: (id: string) => Promise<void>;
   
   // Notifications
   markNotificationAsRead: (id: string) => void;
@@ -102,15 +120,85 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [inventoryTab, setInventoryTab] = useState<'current' | 'low' | 'expiring'>('current');
   
   const [medicines, setMedicines] = useState<Medicine[]>(initialMedicines);
-  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
-  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
-  const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
-  const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
+  const [customers, setCustomers] = useState<Customer[]>(() => {
+    try {
+      const cached = localStorage.getItem('pharmdb_customers');
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return initialCustomers;
+  });
+  const [doctors, setDoctors] = useState<Doctor[]>(() => {
+    try {
+      const cached = localStorage.getItem('pharmdb_doctors');
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return initialDoctors;
+  });
+  const [suppliers, setSuppliers] = useState<Supplier[]>(() => {
+    try {
+      const cached = localStorage.getItem('pharmdb_suppliers');
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return initialSuppliers;
+  });
+  const [employees, setEmployees] = useState<Employee[]>(() => {
+    try {
+      const cached = localStorage.getItem('pharmdb_employees');
+      if (cached) return JSON.parse(cached);
+    } catch {}
+    return initialEmployees;
+  });
   const [salesInvoices, setSalesInvoices] = useState<SaleInvoice[]>(initialSalesInvoices);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(initialPurchaseOrders);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>(initialPrescriptions);
   const [stockLedger, setStockLedger] = useState<StockLedgerEntry[]>(initialStockLedger);
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const [isApiConnected, setIsApiConnected] = useState<boolean | null>(null);
+
+  // Synchronize master directories with backend REST API and MySQL
+  useEffect(() => {
+    let isMounted = true;
+    const syncFromDatabase = async () => {
+      try {
+        const isHealthy = await checkApiHealth();
+        if (!isMounted) return;
+        setIsApiConnected(isHealthy);
+
+        if (isHealthy) {
+          const [custList, docList, empList, supList] = await Promise.allSettled([
+            fetchCustomers(),
+            fetchDoctors(),
+            fetchEmployees(),
+            fetchSuppliers()
+          ]);
+
+          if (!isMounted) return;
+
+          if (custList.status === 'fulfilled' && custList.value.length > 0) {
+            setCustomers(custList.value);
+            localStorage.setItem('pharmdb_customers', JSON.stringify(custList.value));
+          }
+          if (docList.status === 'fulfilled' && docList.value.length > 0) {
+            setDoctors(docList.value);
+            localStorage.setItem('pharmdb_doctors', JSON.stringify(docList.value));
+          }
+          if (empList.status === 'fulfilled' && empList.value.length > 0) {
+            setEmployees(empList.value);
+            localStorage.setItem('pharmdb_employees', JSON.stringify(empList.value));
+          }
+          if (supList.status === 'fulfilled' && supList.value.length > 0) {
+            setSuppliers(supList.value);
+            localStorage.setItem('pharmdb_suppliers', JSON.stringify(supList.value));
+          }
+        }
+      } catch (err) {
+        console.warn('API sync warning:', err);
+      }
+    };
+
+    syncFromDatabase();
+    return () => { isMounted = false; };
+  }, []);
   
   // Sidebar state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -450,22 +538,184 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
   const deleteMedicine = (id: string) => setMedicines(prev => prev.filter(m => m.id !== id));
 
-  const addCustomer = (customer: Customer) => setCustomers(prev => [customer, ...prev]);
+  const addCustomer = async (customer: Customer | Omit<Customer, 'id'>): Promise<Customer> => {
+    try {
+      const created = await createCustomerApi(customer);
+      setCustomers(prev => {
+        const updated = [created, ...prev.filter(c => c.id !== created.id)];
+        localStorage.setItem('pharmdb_customers', JSON.stringify(updated));
+        return updated;
+      });
+      return created;
+    } catch (err) {
+      console.warn('Database save failed, saving to local cache:', err);
+      const fallback: Customer = {
+        id: ('id' in customer && customer.id) ? customer.id : `CUST-${Math.floor(100 + Math.random() * 900)}`,
+        name: customer.name,
+        phone: customer.phone,
+        email: customer.email,
+        address: customer.address,
+        loyaltyPoints: customer.loyaltyPoints || 0,
+        totalVisits: ('totalVisits' in customer ? customer.totalVisits : 1) || 1
+      };
+      setCustomers(prev => {
+        const updated = [fallback, ...prev.filter(c => c.id !== fallback.id)];
+        localStorage.setItem('pharmdb_customers', JSON.stringify(updated));
+        return updated;
+      });
+      return fallback;
+    }
+  };
+
   const updateCustomer = (id: string, updated: Partial<Customer>) => {
-    setCustomers(prev => prev.map(c => c.id === id ? { ...c, ...updated } : c));
+    setCustomers(prev => {
+      const res = prev.map(c => c.id === id ? { ...c, ...updated } : c);
+      localStorage.setItem('pharmdb_customers', JSON.stringify(res));
+      return res;
+    });
   };
 
-  const addDoctor = (doctor: Doctor) => setDoctors(prev => [doctor, ...prev]);
+  const deleteCustomer = async (id: string) => {
+    try {
+      await deleteCustomerApi(id);
+    } catch (err) {
+      console.warn('Database delete failed, deleting locally:', err);
+    }
+    setCustomers(prev => {
+      const res = prev.filter(c => c.id !== id);
+      localStorage.setItem('pharmdb_customers', JSON.stringify(res));
+      return res;
+    });
+  };
+
+  const addDoctor = async (doctor: Doctor | Omit<Doctor, 'id'>): Promise<Doctor> => {
+    try {
+      const created = await createDoctorApi(doctor);
+      setDoctors(prev => {
+        const updated = [created, ...prev.filter(d => d.id !== created.id)];
+        localStorage.setItem('pharmdb_doctors', JSON.stringify(updated));
+        return updated;
+      });
+      return created;
+    } catch (err) {
+      console.warn('Database save failed, saving to local cache:', err);
+      const fallback: Doctor = {
+        id: ('id' in doctor && doctor.id) ? doctor.id : `DOC-${Math.floor(100 + Math.random() * 900)}`,
+        name: doctor.name.startsWith('Dr.') ? doctor.name : `Dr. ${doctor.name}`,
+        specialization: doctor.specialization,
+        regNo: doctor.regNo || `MC-${Math.floor(10000 + Math.random() * 90000)}`,
+        clinicHospital: doctor.clinicHospital || 'City Care Hospital',
+        phone: doctor.phone || '9800000000'
+      };
+      setDoctors(prev => {
+        const updated = [fallback, ...prev.filter(d => d.id !== fallback.id)];
+        localStorage.setItem('pharmdb_doctors', JSON.stringify(updated));
+        return updated;
+      });
+      return fallback;
+    }
+  };
+
   const updateDoctor = (id: string, updated: Partial<Doctor>) => {
-    setDoctors(prev => prev.map(d => d.id === id ? { ...d, ...updated } : d));
+    setDoctors(prev => {
+      const res = prev.map(d => d.id === id ? { ...d, ...updated } : d);
+      localStorage.setItem('pharmdb_doctors', JSON.stringify(res));
+      return res;
+    });
   };
 
-  const addSupplier = (supplier: Supplier) => setSuppliers(prev => [supplier, ...prev]);
+  const deleteDoctor = async (id: string) => {
+    try {
+      await deleteDoctorApi(id);
+    } catch (err) {
+      console.warn('Database delete failed, deleting locally:', err);
+    }
+    setDoctors(prev => {
+      const res = prev.filter(d => d.id !== id);
+      localStorage.setItem('pharmdb_doctors', JSON.stringify(res));
+      return res;
+    });
+  };
+
+  const addSupplier = async (supplier: Supplier | Omit<Supplier, 'id'>): Promise<Supplier> => {
+    try {
+      const created = await createSupplierApi(supplier);
+      setSuppliers(prev => {
+        const updated = [created, ...prev.filter(s => s.id !== created.id)];
+        localStorage.setItem('pharmdb_suppliers', JSON.stringify(updated));
+        return updated;
+      });
+      return created;
+    } catch (err) {
+      console.warn('Database save failed, saving to local cache:', err);
+      const fallback: Supplier = {
+        id: ('id' in supplier && supplier.id) ? supplier.id : `SUP-${Math.floor(100 + Math.random() * 900)}`,
+        name: supplier.name,
+        contactPerson: supplier.contactPerson || 'Sales Desk',
+        phone: supplier.phone || '9811223344',
+        email: supplier.email || 'orders@pharma.in',
+        gstin: supplier.gstin || '29AAAAA0000A1Z5',
+        address: supplier.address || 'Industrial Area',
+        outstandingBalance: supplier.outstandingBalance || 0
+      };
+      setSuppliers(prev => {
+        const updated = [fallback, ...prev.filter(s => s.id !== fallback.id)];
+        localStorage.setItem('pharmdb_suppliers', JSON.stringify(updated));
+        return updated;
+      });
+      return fallback;
+    }
+  };
+
   const updateSupplier = (id: string, updated: Partial<Supplier>) => {
-    setSuppliers(prev => prev.map(s => s.id === id ? { ...s, ...updated } : s));
+    setSuppliers(prev => {
+      const res = prev.map(s => s.id === id ? { ...s, ...updated } : s);
+      localStorage.setItem('pharmdb_suppliers', JSON.stringify(res));
+      return res;
+    });
   };
 
-  const addEmployee = (employee: Employee) => setEmployees(prev => [employee, ...prev]);
+  const addEmployee = async (employee: Employee | Omit<Employee, 'id'>): Promise<Employee> => {
+    try {
+      const created = await createEmployeeApi(employee);
+      setEmployees(prev => {
+        const updated = [created, ...prev.filter(e => e.id !== created.id)];
+        localStorage.setItem('pharmdb_employees', JSON.stringify(updated));
+        return updated;
+      });
+      return created;
+    } catch (err) {
+      console.warn('Database save failed, saving to local cache:', err);
+      const fallback: Employee = {
+        id: ('id' in employee && employee.id) ? employee.id : `EMP-${Math.floor(100 + Math.random() * 900)}`,
+        name: employee.name,
+        role: employee.role,
+        phone: employee.phone || '9876543210',
+        email: employee.email || `${employee.name.toLowerCase().replace(/\s+/g, '.')}@pharmdb.io`,
+        username: employee.username || employee.name.toLowerCase().replace(/\s+/g, '_'),
+        active: employee.active ?? true
+      };
+      setEmployees(prev => {
+        const updated = [fallback, ...prev.filter(e => e.id !== fallback.id)];
+        localStorage.setItem('pharmdb_employees', JSON.stringify(updated));
+        return updated;
+      });
+      return fallback;
+    }
+  };
+
+  const deleteEmployee = async (id: string) => {
+    try {
+      await deleteEmployeeApi(id);
+    } catch (err) {
+      console.warn('Database delete failed, deleting locally:', err);
+    }
+    setEmployees(prev => {
+      const res = prev.filter(e => e.id !== id);
+      localStorage.setItem('pharmdb_employees', JSON.stringify(res));
+      return res;
+    });
+  };
 
   // Notifications
   const markNotificationAsRead = (id: string) => {
@@ -546,11 +796,15 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         deleteMedicine,
         addCustomer,
         updateCustomer,
+        deleteCustomer,
         addDoctor,
         updateDoctor,
+        deleteDoctor,
         addSupplier,
         updateSupplier,
         addEmployee,
+        deleteEmployee,
+        isApiConnected,
         markNotificationAsRead,
         markAllNotificationsRead,
         isSidebarCollapsed,

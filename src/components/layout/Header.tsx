@@ -25,7 +25,8 @@ export const Header: React.FC = () => {
     setActivePage, 
     setInventoryTab, 
     employees, 
-    addToCart 
+    addToCart,
+    isApiConnected
   } = usePharmacy();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -169,6 +170,27 @@ export const Header: React.FC = () => {
 
       {/* Right Header Actions */}
       <div className="flex items-center gap-3">
+        {/* Database Status Indicator */}
+        <div 
+          className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${
+            isApiConnected === true
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : isApiConnected === false
+              ? 'bg-amber-50 border-amber-200 text-amber-700'
+              : 'bg-slate-50 border-slate-200 text-slate-500'
+          }`}
+          title={
+            isApiConnected === true
+              ? 'Connected to MySQL Database via REST API (Port 5001)'
+              : 'Backend server not responding on Port 5001. Using offline cache. Run `npm run server` to sync with MySQL.'
+          }
+        >
+          <span className={`w-2 h-2 rounded-full ${
+            isApiConnected === true ? 'bg-emerald-500 animate-pulse' : isApiConnected === false ? 'bg-amber-500' : 'bg-slate-400'
+          }`} />
+          <span>{isApiConnected === true ? 'DB Live' : isApiConnected === false ? 'Offline Mode' : 'Checking DB...'}</span>
+        </div>
+
         {/* Quick Bill Button */}
         <button
           onClick={() => setActivePage('pos')}

@@ -31,15 +31,35 @@ router.get('/:id', async (req, res, next) => {
 // POST create supplier
 router.post('/', async (req, res, next) => {
   try {
-    const { name, contact_person, phone, email, address, gst_no } = req.body;
+    const { name, phone, email, address } = req.body;
+    const contact_person = req.body.contact_person || req.body.contactPerson || null;
+    const gst_no = req.body.gst_no || req.body.gstin || null;
+
     if (!name) {
       return res.status(400).json({ success: false, message: 'Supplier name is required' });
     }
     const result = await query(
       'INSERT INTO supplier (name, contact_person, phone, email, address, gst_no, is_active) VALUES (?, ?, ?, ?, ?, ?, TRUE)',
-      [name, contact_person, phone, email, address, gst_no]
+      [name, contact_person, phone || '', email || '', address || '', gst_no]
     );
-    res.status(201).json({ success: true, supplier_id: result.insertId, message: 'Supplier created' });
+
+    const newSupplier = {
+      supplier_id: result.insertId,
+      name,
+      contact_person: contact_person || '',
+      phone: phone || '',
+      email: email || '',
+      address: address || '',
+      gst_no: gst_no || '',
+      is_active: true
+    };
+
+    res.status(201).json({ 
+      success: true, 
+      supplier_id: result.insertId, 
+      data: newSupplier, 
+      message: 'Supplier created successfully' 
+    });
   } catch (err) {
     next(err);
   }
