@@ -50,17 +50,17 @@ export const Masters: React.FC = () => {
     name: '',
     genericName: '',
     category: 'Antibiotics' as Medicine['category'],
-    hsnCode: '30049099',
+    hsnCode: '',
     gstRate: 12,
-    reorderLevel: 25,
+    reorderLevel: 10,
     manufacturer: '',
-    unit: 'Strip of 10 Tabs',
+    unit: '',
     batchNo: '',
-    expiryDate: '2028-06-30',
-    mrp: 120,
-    costPrice: 90,
-    currentStock: 50,
-    rackLocation: 'Rack A-01'
+    expiryDate: '',
+    mrp: 0,
+    costPrice: 0,
+    currentStock: 0,
+    rackLocation: ''
   });
 
   // New Customer form state
@@ -104,7 +104,7 @@ export const Masters: React.FC = () => {
   const handleCreateMedicine = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMed.name) return;
-    const medId = `MED-${Math.floor(100 + Math.random() * 900)}`;
+    const medId = `MED-${Date.now().toString().slice(-4)}`;
     const created: Medicine = {
       id: medId,
       name: newMed.name,
@@ -113,12 +113,12 @@ export const Masters: React.FC = () => {
       hsnCode: newMed.hsnCode,
       gstRate: newMed.gstRate,
       reorderLevel: newMed.reorderLevel,
-      manufacturer: newMed.manufacturer || 'Apex Laboratories',
+      manufacturer: newMed.manufacturer,
       unit: newMed.unit,
       batches: [
         {
           id: `B-${Date.now()}`,
-          batchNo: newMed.batchNo || `BTH-${Math.floor(1000 + Math.random() * 9000)}`,
+          batchNo: newMed.batchNo,
           expiryDate: newMed.expiryDate,
           mrp: newMed.mrp,
           costPrice: newMed.costPrice,
@@ -133,17 +133,17 @@ export const Masters: React.FC = () => {
       name: '',
       genericName: '',
       category: 'Antibiotics',
-      hsnCode: '30049099',
+      hsnCode: '',
       gstRate: 12,
-      reorderLevel: 25,
+      reorderLevel: 10,
       manufacturer: '',
-      unit: 'Strip of 10 Tabs',
+      unit: '',
       batchNo: '',
-      expiryDate: '2028-06-30',
-      mrp: 120,
-      costPrice: 90,
-      currentStock: 50,
-      rackLocation: 'Rack A-01'
+      expiryDate: '',
+      mrp: 0,
+      costPrice: 0,
+      currentStock: 0,
+      rackLocation: ''
     });
   };
 
@@ -177,9 +177,9 @@ export const Masters: React.FC = () => {
       await addDoctor({
         name: newDoc.name.startsWith('Dr.') ? newDoc.name : `Dr. ${newDoc.name}`,
         specialization: newDoc.specialization,
-        regNo: newDoc.regNo || `MC-${Math.floor(10000 + Math.random() * 90000)}`,
-        clinicHospital: newDoc.clinicHospital || 'City Care Hospital',
-        phone: newDoc.phone || '9800000000'
+        regNo: newDoc.regNo,
+        clinicHospital: newDoc.clinicHospital,
+        phone: newDoc.phone
       });
       setIsAddDocOpen(false);
       setNewDoc({ name: '', specialization: '', regNo: '', clinicHospital: '', phone: '' });
@@ -197,11 +197,11 @@ export const Masters: React.FC = () => {
     try {
       await addSupplier({
         name: newSup.name,
-        contactPerson: newSup.contactPerson || 'Sales Desk',
-        phone: newSup.phone || '9811223344',
-        email: newSup.email || 'orders@pharma.in',
-        gstin: newSup.gstin || '29AAAAA0000A1Z5',
-        address: newSup.address || 'Industrial Area',
+        contactPerson: newSup.contactPerson,
+        phone: newSup.phone,
+        email: newSup.email,
+        gstin: newSup.gstin,
+        address: newSup.address,
         outstandingBalance: 0
       });
       setIsAddSupOpen(false);
@@ -215,15 +215,15 @@ export const Masters: React.FC = () => {
 
   const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEmp.name) return;
+    if (!newEmp.name || !newEmp.username) return;
     setIsSubmitting(true);
     try {
       await addEmployee({
         name: newEmp.name,
         role: newEmp.role,
-        phone: newEmp.phone || '9876543210',
-        email: newEmp.email || `${newEmp.name.toLowerCase().replace(/\s+/g, '.')}@pharmdb.io`,
-        username: newEmp.username || newEmp.name.toLowerCase().replace(/\s+/g, '_'),
+        phone: newEmp.phone,
+        email: newEmp.email,
+        username: newEmp.username,
         active: true
       });
       setIsAddEmpOpen(false);
@@ -615,6 +615,7 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Brand Name *</label>
               <input
                 type="text"
+                name="name"
                 placeholder="e.g. Augmentin 625 Duo"
                 value={newMed.name}
                 onChange={(e) => setNewMed({ ...newMed, name: e.target.value })}
@@ -625,6 +626,7 @@ export const Masters: React.FC = () => {
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
               <select
+                name="category"
                 value={newMed.category}
                 onChange={(e) => setNewMed({ ...newMed, category: e.target.value as any })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
@@ -640,6 +642,7 @@ export const Masters: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 mb-1">Generic Name / Composition</label>
             <input
               type="text"
+              name="generic_name"
               placeholder="e.g. Amoxicillin (500mg) + Clavulanic Acid (125mg)"
               value={newMed.genericName}
               onChange={(e) => setNewMed({ ...newMed, genericName: e.target.value })}
@@ -647,11 +650,38 @@ export const Masters: React.FC = () => {
             />
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Manufacturer</label>
+              <input
+                type="text"
+                name="manufacturer"
+                placeholder="e.g. GlaxoSmithKline"
+                value={newMed.manufacturer}
+                onChange={(e) => setNewMed({ ...newMed, manufacturer: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Unit of Measure</label>
+              <input
+                type="text"
+                name="unit"
+                placeholder="e.g. Strip of 10 Tabs, Bottle 100ml"
+                value={newMed.unit}
+                onChange={(e) => setNewMed({ ...newMed, unit: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">HSN Code</label>
               <input
                 type="text"
+                name="hsn_code"
+                placeholder="e.g. 30041010"
                 value={newMed.hsnCode}
                 onChange={(e) => setNewMed({ ...newMed, hsnCode: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
@@ -661,6 +691,7 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">GST Rate (%)</label>
               <input
                 type="number"
+                name="gst_rate"
                 value={newMed.gstRate}
                 onChange={(e) => setNewMed({ ...newMed, gstRate: parseInt(e.target.value) || 0 })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
@@ -670,6 +701,7 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Reorder Level</label>
               <input
                 type="number"
+                name="reorder_level"
                 value={newMed.reorderLevel}
                 onChange={(e) => setNewMed({ ...newMed, reorderLevel: parseInt(e.target.value) || 0 })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
@@ -684,6 +716,7 @@ export const Masters: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">Batch No</label>
                 <input
                   type="text"
+                  name="batch_no"
                   placeholder="e.g. AUG2601"
                   value={newMed.batchNo}
                   onChange={(e) => setNewMed({ ...newMed, batchNo: e.target.value })}
@@ -694,6 +727,7 @@ export const Masters: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">Expiry Date</label>
                 <input
                   type="date"
+                  name="expiry_date"
                   value={newMed.expiryDate}
                   onChange={(e) => setNewMed({ ...newMed, expiryDate: e.target.value })}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
@@ -703,6 +737,7 @@ export const Masters: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">Stock Qty</label>
                 <input
                   type="number"
+                  name="current_stock"
                   value={newMed.currentStock}
                   onChange={(e) => setNewMed({ ...newMed, currentStock: parseInt(e.target.value) || 0 })}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold"
@@ -715,6 +750,7 @@ export const Masters: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">Cost Price (₹)</label>
                 <input
                   type="number"
+                  name="cost_price"
                   step="0.5"
                   value={newMed.costPrice}
                   onChange={(e) => setNewMed({ ...newMed, costPrice: parseFloat(e.target.value) || 0 })}
@@ -725,6 +761,7 @@ export const Masters: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">MRP (₹)</label>
                 <input
                   type="number"
+                  name="mrp"
                   step="0.5"
                   value={newMed.mrp}
                   onChange={(e) => setNewMed({ ...newMed, mrp: parseFloat(e.target.value) || 0 })}
@@ -735,6 +772,7 @@ export const Masters: React.FC = () => {
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">Rack Location</label>
                 <input
                   type="text"
+                  name="rack_location"
                   placeholder="e.g. Rack B-02"
                   value={newMed.rackLocation}
                   onChange={(e) => setNewMed({ ...newMed, rackLocation: e.target.value })}
@@ -775,7 +813,9 @@ export const Masters: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 mb-1">Company / Agency Name *</label>
             <input
               type="text"
+              name="name"
               required
+              placeholder="e.g. Apex Pharma Distributors"
               value={newSup.name}
               onChange={(e) => setNewSup({ ...newSup, name: e.target.value })}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
@@ -786,6 +826,8 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Contact Person</label>
               <input
                 type="text"
+                name="contact_person"
+                placeholder="e.g. Ramesh Kumar"
                 value={newSup.contactPerson}
                 onChange={(e) => setNewSup({ ...newSup, contactPerson: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
@@ -795,25 +837,44 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
               <input
                 type="text"
+                name="phone"
+                placeholder="e.g. 9845011223"
                 value={newSup.phone}
                 onChange={(e) => setNewSup({ ...newSup, phone: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
               />
             </div>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">GSTIN Number</label>
-            <input
-              type="text"
-              value={newSup.gstin}
-              onChange={(e) => setNewSup({ ...newSup, gstin: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono uppercase"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                type="email"
+                name="email"
+                placeholder="e.g. orders@apexpharma.com"
+                value={newSup.email}
+                onChange={(e) => setNewSup({ ...newSup, email: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">GSTIN Number</label>
+              <input
+                type="text"
+                name="gst_no"
+                placeholder="e.g. 29AABCA1234F1Z5"
+                value={newSup.gstin}
+                onChange={(e) => setNewSup({ ...newSup, gstin: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono uppercase"
+              />
+            </div>
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Address / Warehouse</label>
             <input
               type="text"
+              name="address"
+              placeholder="e.g. Plot 45, Peenya Industrial Area, Bengaluru"
               value={newSup.address}
               onChange={(e) => setNewSup({ ...newSup, address: e.target.value })}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
@@ -841,7 +902,9 @@ export const Masters: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
             <input
               type="text"
+              name="name"
               required
+              placeholder="e.g. Suresh Raina"
               value={newCust.name}
               onChange={(e) => setNewCust({ ...newCust, name: e.target.value })}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
@@ -852,30 +915,48 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
               <input
                 type="text"
+                name="phone"
                 required
+                placeholder="e.g. 9876543210"
                 value={newCust.phone}
                 onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
               />
             </div>
             <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                type="email"
+                name="email"
+                placeholder="e.g. suresh.r@gmail.com"
+                value={newCust.email}
+                onChange={(e) => setNewCust({ ...newCust, email: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Address / Landmark</label>
+              <input
+                type="text"
+                name="address"
+                placeholder="e.g. Flat 402, Green Acres Apt, Koramangala"
+                value={newCust.address}
+                onChange={(e) => setNewCust({ ...newCust, address: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Initial Loyalty Points</label>
               <input
                 type="number"
+                name="loyalty_points"
                 value={newCust.loyaltyPoints}
                 onChange={(e) => setNewCust({ ...newCust, loyaltyPoints: parseInt(e.target.value) || 0 })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-primary-700"
               />
             </div>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Address / Landmark</label>
-            <input
-              type="text"
-              value={newCust.address}
-              onChange={(e) => setNewCust({ ...newCust, address: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-            />
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsAddCustOpen(false)} className="px-4 py-2 border rounded-xl text-xs text-slate-600">Cancel</button>
@@ -899,8 +980,9 @@ export const Masters: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 mb-1">Doctor Name *</label>
             <input
               type="text"
+              name="name"
               required
-              placeholder="e.g. Dr. Ramesh Kumar"
+              placeholder="e.g. Dr. Arvind Joshi, MD"
               value={newDoc.name}
               onChange={(e) => setNewDoc({ ...newDoc, name: e.target.value })}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
@@ -911,32 +993,49 @@ export const Masters: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1">Specialization *</label>
               <input
                 type="text"
+                name="specialization"
                 required
-                placeholder="e.g. Cardiologist"
+                placeholder="e.g. General Physician"
                 value={newDoc.specialization}
                 onChange={(e) => setNewDoc({ ...newDoc, specialization: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Reg No</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Medical Reg No</label>
               <input
                 type="text"
-                placeholder="e.g. KMC-49201"
+                name="license_no"
+                placeholder="e.g. KMC-45902"
                 value={newDoc.regNo}
                 onChange={(e) => setNewDoc({ ...newDoc, regNo: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
               />
             </div>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Clinic / Hospital Name</label>
-            <input
-              type="text"
-              value={newDoc.clinicHospital}
-              onChange={(e) => setNewDoc({ ...newDoc, clinicHospital: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+              <input
+                type="text"
+                name="phone"
+                placeholder="e.g. 9886012345"
+                value={newDoc.phone}
+                onChange={(e) => setNewDoc({ ...newDoc, phone: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Clinic / Hospital Name</label>
+              <input
+                type="text"
+                name="clinic_address"
+                placeholder="e.g. City Care Clinic, Main Road"
+                value={newDoc.clinicHospital}
+                onChange={(e) => setNewDoc({ ...newDoc, clinicHospital: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsAddDocOpen(false)} className="px-4 py-2 border rounded-xl text-xs text-slate-600">Cancel</button>
@@ -960,7 +1059,9 @@ export const Masters: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
             <input
               type="text"
+              name="name"
               required
+              placeholder="e.g. Pooja Nair"
               value={newEmp.name}
               onChange={(e) => setNewEmp({ ...newEmp, name: e.target.value })}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
@@ -968,8 +1069,9 @@ export const Masters: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Role *</label>
               <select
+                name="role"
                 value={newEmp.role}
                 onChange={(e) => setNewEmp({ ...newEmp, role: e.target.value as any })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
@@ -980,13 +1082,39 @@ export const Masters: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Login Username *</label>
               <input
                 type="text"
-                placeholder="login_id"
+                name="username"
+                required
+                placeholder="e.g. pooja"
                 value={newEmp.username}
                 onChange={(e) => setNewEmp({ ...newEmp, username: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+              <input
+                type="text"
+                name="phone"
+                placeholder="e.g. 9123456789"
+                value={newEmp.phone}
+                onChange={(e) => setNewEmp({ ...newEmp, phone: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                type="email"
+                name="email"
+                placeholder="e.g. pooja@pharmdb.local"
+                value={newEmp.email}
+                onChange={(e) => setNewEmp({ ...newEmp, email: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
               />
             </div>
           </div>

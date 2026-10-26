@@ -103,10 +103,10 @@ export async function fetchDoctors(): Promise<Doctor[]> {
   return res.data.map(row => ({
     id: `DOC-${String(row.doctor_id).padStart(3, '0')}`,
     name: row.name,
-    specialization: row.specialization || 'General Physician',
-    regNo: row.license_no || row.regNo || `MC-${row.doctor_id}`,
-    clinicHospital: row.clinic_address || row.clinicHospital || 'City Care Hospital',
-    phone: row.phone || '9800000000'
+    specialization: row.specialization || '',
+    regNo: row.license_no || row.regNo || '',
+    clinicHospital: row.clinic_address || row.clinicHospital || '',
+    phone: row.phone || ''
   }));
 }
 
@@ -120,8 +120,8 @@ export async function createDoctorApi(doctor: {
   const payload = {
     name: doctor.name,
     specialization: doctor.specialization,
-    license_no: doctor.regNo || null,
-    clinic_address: doctor.clinicHospital || null,
+    license_no: doctor.regNo || '',
+    clinic_address: doctor.clinicHospital || '',
     phone: doctor.phone || ''
   };
 
@@ -139,10 +139,10 @@ export async function createDoctorApi(doctor: {
   return {
     id: `DOC-${String(row.doctor_id).padStart(3, '0')}`,
     name: row.name,
-    specialization: row.specialization || 'General Physician',
-    regNo: row.license_no || doctor.regNo || `MC-${row.doctor_id}`,
-    clinicHospital: row.clinic_address || doctor.clinicHospital || 'City Care Hospital',
-    phone: row.phone || doctor.phone || '9800000000'
+    specialization: row.specialization || doctor.specialization,
+    regNo: row.license_no || doctor.regNo || '',
+    clinicHospital: row.clinic_address || doctor.clinicHospital || '',
+    phone: row.phone || doctor.phone || ''
   };
 }
 

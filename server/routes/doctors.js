@@ -31,25 +31,26 @@ router.get('/:id', async (req, res, next) => {
 // POST create doctor
 router.post('/', async (req, res, next) => {
   try {
-    const { name, specialization, phone } = req.body;
-    const license_no = req.body.license_no || req.body.regNo || null;
-    const clinic_address = req.body.clinic_address || req.body.clinicHospital || null;
+    const { name, specialization = 'General Physician', phone } = req.body;
+    const license_no = req.body.license_no ?? req.body.regNo ?? '';
+    const clinic_address = req.body.clinic_address ?? req.body.clinicHospital ?? '';
+    const doctorPhone = phone != null ? String(phone) : '';
 
     if (!name) {
       return res.status(400).json({ success: false, message: 'Doctor name is required' });
     }
     const result = await query(
       'INSERT INTO doctor (name, specialization, license_no, phone, clinic_address, is_active) VALUES (?, ?, ?, ?, ?, TRUE)',
-      [name, specialization || 'General Physician', license_no, phone || '', clinic_address]
+      [name, specialization, license_no, doctorPhone, clinic_address]
     );
 
     const newDoctor = {
       doctor_id: result.insertId,
       name,
-      specialization: specialization || 'General Physician',
-      license_no: license_no || '',
-      clinic_address: clinic_address || '',
-      phone: phone || '',
+      specialization,
+      license_no,
+      clinic_address,
+      phone: doctorPhone,
       is_active: true
     };
 

@@ -25,30 +25,27 @@ router.post('/', async (req, res, next) => {
     if (!name) {
       return res.status(400).json({ success: false, message: 'Employee name is required' });
     }
-    
-    // Generate username from name if not provided
-    let finalUsername = username || name.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 30);
-    
-    // Check if username already exists, if so append random digits
-    const existing = await query('SELECT employee_id FROM employee WHERE username = ?', [finalUsername]);
-    if (existing.length > 0) {
-      finalUsername = `${finalUsername}_${Math.floor(100 + Math.random() * 900)}`;
+    if (!username) {
+      return res.status(400).json({ success: false, message: 'Username is required' });
     }
+
+    const employeePhone = phone != null ? String(phone) : '';
+    const employeeEmail = email != null ? String(email) : '';
 
     const result = await query(
       `INSERT INTO employee 
         (name, role, phone, email, username, password_hash, is_active) 
        VALUES (?, ?, ?, ?, ?, ?, TRUE)`,
-      [name, role, phone || '', email || '', finalUsername, password || 'password123']
+      [name, role, employeePhone, employeeEmail, username, password || 'password123']
     );
 
     const newEmployee = {
       employee_id: result.insertId,
       name,
       role,
-      phone: phone || '',
-      email: email || '',
-      username: finalUsername,
+      phone: employeePhone,
+      email: employeeEmail,
+      username,
       is_active: true
     };
 
@@ -60,7 +57,7 @@ router.post('/', async (req, res, next) => {
     });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {
-      return res.status(400).json({ success: false, message: 'Username already in use. Please provide a unique username.' });
+      return res.status(400).json({ success: false, message: 'Username already in use. Please choose a different username.' });
     }
     next(err);
   }

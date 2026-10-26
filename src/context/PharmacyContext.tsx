@@ -600,12 +600,12 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       console.warn('Database save failed, saving to local cache:', err);
       const fallback: Doctor = {
-        id: ('id' in doctor && doctor.id) ? doctor.id : `DOC-${Math.floor(100 + Math.random() * 900)}`,
+        id: ('id' in doctor && doctor.id) ? doctor.id : `DOC-${Date.now().toString().slice(-4)}`,
         name: doctor.name.startsWith('Dr.') ? doctor.name : `Dr. ${doctor.name}`,
         specialization: doctor.specialization,
-        regNo: doctor.regNo || `MC-${Math.floor(10000 + Math.random() * 90000)}`,
-        clinicHospital: doctor.clinicHospital || 'City Care Hospital',
-        phone: doctor.phone || '9800000000'
+        regNo: doctor.regNo || '',
+        clinicHospital: doctor.clinicHospital || '',
+        phone: doctor.phone || ''
       };
       setDoctors(prev => {
         const updated = [fallback, ...prev.filter(d => d.id !== fallback.id)];
@@ -649,13 +649,13 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       console.warn('Database save failed, saving to local cache:', err);
       const fallback: Supplier = {
-        id: ('id' in supplier && supplier.id) ? supplier.id : `SUP-${Math.floor(100 + Math.random() * 900)}`,
+        id: ('id' in supplier && supplier.id) ? supplier.id : `SUP-${Date.now().toString().slice(-4)}`,
         name: supplier.name,
-        contactPerson: supplier.contactPerson || 'Sales Desk',
-        phone: supplier.phone || '9811223344',
-        email: supplier.email || 'orders@pharma.in',
-        gstin: supplier.gstin || '29AAAAA0000A1Z5',
-        address: supplier.address || 'Industrial Area',
+        contactPerson: supplier.contactPerson || '',
+        phone: supplier.phone || '',
+        email: supplier.email || '',
+        gstin: supplier.gstin || '',
+        address: supplier.address || '',
         outstandingBalance: supplier.outstandingBalance || 0
       };
       setSuppliers(prev => {
@@ -687,12 +687,12 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       console.warn('Database save failed, saving to local cache:', err);
       const fallback: Employee = {
-        id: ('id' in employee && employee.id) ? employee.id : `EMP-${Math.floor(100 + Math.random() * 900)}`,
+        id: ('id' in employee && employee.id) ? employee.id : `EMP-${Date.now().toString().slice(-4)}`,
         name: employee.name,
         role: employee.role,
-        phone: employee.phone || '9876543210',
-        email: employee.email || `${employee.name.toLowerCase().replace(/\s+/g, '.')}@pharmdb.io`,
-        username: employee.username || employee.name.toLowerCase().replace(/\s+/g, '_'),
+        phone: employee.phone || '',
+        email: employee.email || '',
+        username: employee.username || '',
         active: employee.active ?? true
       };
       setEmployees(prev => {
